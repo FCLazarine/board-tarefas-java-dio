@@ -1,0 +1,6 @@
+target/
+out/
+boards.dat
+*.class
+.idea/
+.vscode/
