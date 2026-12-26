@@ -1,16 +1,24 @@
 package br.com.fernando.board;
 
-import java.io.*;
-import java.nio.file.*;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.*;
 
 public class Main {
     private static final Scanner entrada = new Scanner(System.in);
-    private static final Path ARQUIVO = Path.of("boards.dat");
+    private static final Armazenamento armazenamento = new Armazenamento(Path.of("boards.dat"));
     private static List<Board> boards = new ArrayList<>();
 
     public static void main(String[] args) {
         carregar();
+        try {
+            menuPrincipal();
+        } catch (NoSuchElementException e) { // entrada encerrada (Ctrl+D / Ctrl+Z); tudo ja foi salvo a cada acao
+            System.out.println("\nEntrada encerrada. Ate logo!");
+        }
+    }
+
+    private static void menuPrincipal() {
         while (true) {
             System.out.println("\n=== BOARD DE TAREFAS - DIO ===");
             System.out.println("1 - Criar board | 2 - Listar boards | 3 - Abrir board | 4 - Excluir board | 0 - Sair");
@@ -40,7 +48,7 @@ public class Main {
 
     private static void listarBoards() {
         if (boards.isEmpty()) System.out.println("Nenhum board cadastrado.");
-        else boards.forEach(b -> System.out.printf("%d - %s (%d cards)%n", b.getId(), b.getNome(), b.getCards().size()));
+        else boards.forEach(b -> System.out.printf("%d - %s (%d cards)%n", b.getId(), Texto.limpar(b.getNome()), b.getCards().size()));
     }
 
     private static Board localizarBoard() {
@@ -61,7 +69,7 @@ public class Main {
     private static void abrirBoard() {
         Board board = localizarBoard();
         while (true) {
-            System.out.println("\n=== " + board.getNome() + " ===");
+            System.out.println("\n=== " + Texto.limpar(board.getNome()) + " ===");
             System.out.println("1 - Criar card | 2 - Visualizar board | 3 - Avancar card | 4 - Cancelar card");
             System.out.println("5 - Bloquear card | 6 - Desbloquear card | 7 - Detalhes e historico | 0 - Voltar");
             try {
@@ -95,7 +103,7 @@ public class Main {
             boolean achou = false;
             for (Card c : board.getCards()) {
                 if (c.getStatus() == status) {
-                    System.out.printf("#%d %s%s%n", c.getId(), c.getTitulo(), c.isBloqueado() ? " [BLOQUEADO]" : "");
+                    System.out.printf("#%d %s%s%n", c.getId(), Texto.limpar(c.getTitulo()), c.isBloqueado() ? " [BLOQUEADO]" : "");
                     achou = true;
                 }
             }
@@ -105,31 +113,29 @@ public class Main {
 
     private static void detalhes(Card c) {
         System.out.printf("\n#%d %s%nDescricao: %s%nStatus: %s%nBloqueado: %s%nCriado em: %s%nHistorico:%n",
-                c.getId(), c.getTitulo(), c.getDescricao(), c.getStatus(), c.isBloqueado(), c.getCriadoEm());
-        c.getHistorico().forEach(System.out::println);
+                c.getId(), Texto.limpar(c.getTitulo()), Texto.limpar(c.getDescricao()), c.getStatus(), c.isBloqueado(), c.getCriadoEm());
+        c.getHistorico().forEach(evento -> System.out.println(Texto.limpar(evento)));
     }
 
-    private static String texto(String mensagem) { System.out.print(mensagem); return entrada.nextLine().trim(); }
+    private static String texto(String mensagem) { System.out.print(mensagem); return Texto.limpar(entrada.nextLine()).trim(); }
     private static int numero(String mensagem) {
         try { return Integer.parseInt(texto(mensagem)); }
         catch (NumberFormatException e) { throw new IllegalArgumentException("Digite um numero inteiro."); }
     }
 
-    @SuppressWarnings("unchecked")
     private static void carregar() {
-        if (!Files.exists(ARQUIVO)) return;
-        try (ObjectInputStream stream = new ObjectInputStream(Files.newInputStream(ARQUIVO))) {
-            boards = (List<Board>) stream.readObject();
-        } catch (IOException | ClassNotFoundException | ClassCastException e) {
-            System.out.println("Nao foi possivel carregar boards.dat: " + e.getMessage());
-            System.out.println("O arquivo original sera mantido; evite salvar ate verificar o problema.");
+        try {
+            boards = armazenamento.carregar();
+        } catch (IOException e) {
+            System.out.println("Nao foi possivel carregar boards.dat: " + Texto.limpar(String.valueOf(e.getMessage())));
+            System.out.println("O arquivo original foi mantido. Verifique-o ou mova-o para outra pasta antes de continuar.");
             System.exit(1);
         }
     }
 
     private static void salvar() {
-        try (ObjectOutputStream stream = new ObjectOutputStream(Files.newOutputStream(ARQUIVO))) {
-            stream.writeObject(boards);
+        try {
+            armazenamento.salvar(boards);
         } catch (IOException e) { System.out.println("Erro ao salvar dados: " + e.getMessage()); }
     }
 }

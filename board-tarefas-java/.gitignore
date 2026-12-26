@@ -1,6 +1,7 @@
 target/
 out/
 boards.dat
+boards*.tmp
 *.class
 .idea/
 .vscode/

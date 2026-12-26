@@ -22,6 +22,14 @@ public class Board implements Serializable {
         return cards.stream().filter(card -> card.getId() == id).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Card nao encontrado."));
     }
+    /** Confere os dados lidos de arquivo, que nao passam pelo construtor. */
+    boolean integro() {
+        if (nome == null || cards == null) return false;
+        for (Object card : cards)
+            if (!(card instanceof Card c) || !c.integro()) return false;
+        return true;
+    }
+
     public int getId() { return id; }
     public String getNome() { return nome; }
     public List<Card> getCards() { return List.copyOf(cards); }

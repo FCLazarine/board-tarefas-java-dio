@@ -62,6 +62,14 @@ public class Card implements Serializable {
         if (bloqueado) throw new IllegalStateException("Desbloqueie o card primeiro.");
     }
 
+    /** Confere os dados lidos de arquivo, que nao passam pelo construtor. */
+    boolean integro() {
+        if (titulo == null || descricao == null || criadoEm == null || status == null || historico == null) return false;
+        for (Object evento : historico)
+            if (!(evento instanceof String)) return false;
+        return true;
+    }
+
     public int getId() { return id; }
     public String getTitulo() { return titulo; }
     public String getDescricao() { return descricao; }
